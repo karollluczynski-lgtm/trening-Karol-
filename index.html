@@ -24,6 +24,13 @@ header .lg{display:flex;align-items:center;gap:10px}
 header .lg svg{width:44px;height:44px;flex:none}
 header h1{font-size:clamp(30px,8.5vw,42px)}
 header p{margin:0;color:#c3cfdf;font-size:14px;text-align:end}
+header .hr{display:flex;flex-direction:column;align-items:end;gap:6px}
+#passBtn{background:var(--red);border-color:var(--red);color:var(--navy);min-height:40px;display:flex;gap:6px;align-items:center;padding:0 12px}#passBtn svg{width:20px;height:20px}
+#pass{position:fixed;inset:0;background:#fff;color:#0b1f3a;z-index:20;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#pass .pin{max-width:520px;margin:0 auto}#pass .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}#pass button{border-color:#0b1f3a;color:#0b1f3a}#pass .pri{background:#f5c400;border-color:#f5c400}
+#pass img{display:block;width:100%;max-width:420px;margin:0 auto 16px;image-rendering:pixelated;border:1px solid #d6deea;border-radius:8px}
+#pass p{color:#56677e}#pass a{color:#0b1f3a;font-weight:700}
+#pass input{background:#fff;color:#0b1f3a;border-color:#d6deea}
 main{max-width:720px;margin:0 auto;padding:0 16px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:2px solid var(--ink);background:none;border-radius:6px;padding:0 14px;font-weight:700;cursor:pointer}
@@ -108,7 +115,8 @@ svg.ch .pt{fill:var(--ch)}
 </style>
 </head>
 <body>
-<header><div class="in"><div class="lg"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#f5c400"/><g fill="#0b1f3a"><rect x="9" y="20" width="26" height="4" rx="1"/><rect x="10" y="13" width="5" height="18" rx="1.5"/><rect x="29" y="13" width="5" height="18" rx="1.5"/><rect x="5" y="16" width="4" height="12" rx="1.5"/><rect x="35" y="16" width="4" height="12" rx="1.5"/></g></svg><h1>Trening</h1></div><p id="today"></p></div></header>
+<header><div class="in"><div class="lg"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="10" fill="#f5c400"/><g fill="#0b1f3a"><rect x="9" y="20" width="26" height="4" rx="1"/><rect x="10" y="13" width="5" height="18" rx="1.5"/><rect x="29" y="13" width="5" height="18" rx="1.5"/><rect x="5" y="16" width="4" height="12" rx="1.5"/><rect x="35" y="16" width="4" height="12" rx="1.5"/></g></svg><h1>Trening</h1></div><div class="hr"><p id="today"></p><button id="passBtn" data-a="pass" type="button" aria-label="Karnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>Karnet</button></div></div></header>
+<div id="pass" hidden><div class="pin"><div class="ph"><h2>Karnet</h2><button data-a="passx" type="button">Zamknij</button></div><div id="passBody"></div></div></div>
 <main id="main"><p class="mut">Ładowanie…</p></main>
 <div id="rest"><div class="in"><b id="restT">1:30</b><span class="sm" style="flex:1">przerwa</span><button data-a="rest-" type="button">−15</button><button data-a="rest+" type="button">+15</button><button data-a="restx" type="button">Pomiń</button></div><div class="bar" id="restBar"></div></div>
 <div id="toast" role="status"></div>
@@ -233,6 +241,23 @@ function tickRest(){const el=$('#rest');if(!rest){el.className='';return}const l
  if(left<=-20)stopRest()}
 setInterval(()=>{tickRest();const e=$('#elapsed');if(e&&S.draft){const s=Math.floor((Date.now()-S.draft.start)/1000);e.textContent=Math.floor(s/60)+':'+pad(s%60)}},250);
 
+
+/* karnet */
+function passView(){const im=ls.get('gym.passImg',null),u=ls.get('gym.passUrl','');
+ $('#passBody').innerHTML=(im?`<img src="${esc(im)}" alt="Kod QR karnetu">`:`<p>Zrób zrzut ekranu kodu QR ze strony siłowni, a potem wybierz go poniżej. Karnet zostaje tylko w tym telefonie i działa bez internetu.</p>`)+
+ (/^https:\/\//.test(u)?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Otwórz stronę z karnetem</a></p>`:'')+
+ `<label class="pri" style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:6px;font-weight:700;background:#f5c400;cursor:pointer">${im?'Zmień zdjęcie karnetu':'Wybierz zrzut ekranu z kodem QR'}<input id="passFile" type="file" accept="image/*" hidden></label>
+ <details style="margin-top:16px"><summary>Link do strony z karnetem</summary><p class="sm">Przydaje się, jeśli kod QR na stronie zmienia się co jakiś czas.</p><div class="row"><input id="passUrl" type="url" inputmode="url" placeholder="https://..." value="${esc(u)}" style="flex:3"><button data-a="passurl" type="button">Zapisz</button></div></details>
+ ${im?`<p style="text-align:center;margin-top:16px">${askBtn('rmpass','Usuń karnet','rmpass')}</p>`:''}`}
+function openPass(){passView();$('#pass').hidden=false;try{history.pushState({p:1},'')}catch{}}
+function closePass(){$('#pass').hidden=true}
+addEventListener('popstate',()=>{if(!$('#pass').hidden)closePass()});
+document.addEventListener('change',ev=>{if(ev.target.id!=='passFile')return;const f=ev.target.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{const m=900,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  let d=c.toDataURL('image/png');if(d.length>1500000)d=c.toDataURL('image/jpeg',.92);
+  try{localStorage.setItem('gym.passImg',JSON.stringify(d));toast('Karnet zapisany')}catch{toast('Zdjęcie jest za duże, przytnij zrzut ekranu do samego kodu')}passView()};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Nie udało się wczytać zdjęcia')};img.src=url});
+
 /* views */
 function vToday(){
  if(S.draft)return vWorkout();
@@ -349,8 +374,8 @@ document.addEventListener('click',ev=>{
  const a=t.dataset.a,i=+t.dataset.i,j=+t.dataset.j,d=S.draft;
  if(a!=='ask')S.ask=null;
  switch(a){
- case 'ask':S.ask=t.dataset.k;render();break;
- case 'noask':render();break;
+ case 'ask':S.ask=t.dataset.k;render();if(!$('#pass').hidden)passView();break;
+ case 'noask':render();if(!$('#pass').hidden)passView();break;
  case 'tpl':{const p=build(TPL[t.dataset.k]);put('plans',p);toast('Dodano plan '+p.name);break}
  case 'start':startWorkout(t.dataset.p,t.dataset.d);break;
  case 'tick':{const s=d.ex[i].sets[j];s.done=!s.done;if(s.done){if(num(s.r)==null&&top(d.ex[i].reps))s.r=String(top(d.ex[i].reps));startRest(d.ex[i].rest||90)}saveDraft();render();break}
@@ -382,6 +407,10 @@ document.addEventListener('click',ev=>{
   if(o&&Array.isArray(o.days)){const p={...o,id:o.id||uid(),ts:Date.now()};const i=S.plans.findIndex(x=>x.id===p.id);i<0?S.plans.push(p):S.plans[i]=p;saveLocal();render();toast('Dodano plan '+(p.name||''));return}
   if(o&&(Array.isArray(o.plans)||Array.isArray(o.sessions))){S.plans=o.plans||[];S.sessions=o.sessions||[];S.weights=o.weights||[];saveLocal();render();toast('Wczytano kopię');return}
   toast('Nie rozpoznaję tych danych')})();break}
+ case 'pass':openPass();break;
+ case 'passx':closePass();break;
+ case 'passurl':{const v=$('#passUrl').value.trim();if(v&&!/^https:\/\//.test(v)){toast('Link musi zaczynać się od https://');return}ls.set('gym.passUrl',v);toast('Zapisano link');passView();break}
+ case 'rmpass':try{localStorage.removeItem('gym.passImg')}catch{}passView();break;
  case 'copy':navigator.clipboard.writeText(JSON.stringify({plans:S.plans,sessions:S.sessions,weights:S.weights},null,1)).then(()=>toast('Skopiowano'),()=>toast('Nie udało się skopiować'));break;
  }
 });
